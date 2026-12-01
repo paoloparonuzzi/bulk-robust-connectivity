@@ -163,6 +163,7 @@ bool Problem::buildContFeasibilityCut(int i, vector<double>& zVal){
 		expr -= (nComponent - 1);
 		if(check < nComponent - 1 - tol)
 			return true;
+		expr.clear(); // no violated cut: do not leave this inequality in expr for the next scenario/callback
 	}
 	return false;
 }
