@@ -29,6 +29,7 @@ add_executable(bulkRobustSpan
         flowSubProblem.cpp
         kruskal.cpp
         PolySubProblem.cpp
+        spanSubProblem.cpp
         masterModel.cpp
         BendersCut.cpp
         linearRelaxations.cpp

@@ -20,6 +20,8 @@ void Problem::runBenders(double timeLimit){
 			}
 		}
 	}
+	if(algorithm == 5)
+		buildSpanSubProblems();
 
 	try{
 		for(auto e : edges)
@@ -115,6 +117,10 @@ void Problem::runBenders(double timeLimit){
 		cout << "UB: " << UB << endl;
 		cout << "LB: " << LB << endl;
 		cout << "gap: " << gap << endl;
+		if(algorithm == 5){
+			cout << "SEC added: " << nSecAdded << endl;
+			cout << "SEC max-flows: " << nMaxFlowSec << endl;
+		}
 
 		outputLine += to_string(nVar) + "\t" + to_string(nCon) + "\t" + to_string(optFound) + "\t" + to_string(time)
 		              + "\t" + to_string(UB) + "\t" + to_string(LB) + "\t" + to_string(gap) + "\t" + to_string(nNode)

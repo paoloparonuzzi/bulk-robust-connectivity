@@ -19,6 +19,10 @@ Problem::Problem(Instance& instance, int v_algorithm, int v_nMaxEdge) : lemon_ca
 	nScenario = 0;
 	instSeed = instance.instSeed;
 	tol = 0.001;
+	spanCutRhs = 0.0;
+	secTol = 1e-5;
+	nSecAdded = 0;
+	nMaxFlowSec = 0;
 
 	parent.resize(nVertex);
 	rank.resize(nVertex);

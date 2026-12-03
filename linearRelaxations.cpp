@@ -20,6 +20,8 @@ void Problem::linearRelaxation(double timeLimit){
 			}
 		}
 	}
+	if(algorithm == 5)
+		buildSpanSubProblems();
 
 	for(auto e: edges)
 		lpModel.addVar(0.0, 1.0, e.cost, GRB_CONTINUOUS, "z_" + to_string(e.u) + "_" + to_string(e.v));
@@ -182,6 +184,18 @@ void Problem::linearRelaxation(double timeLimit){
 					}
 				}
 
+				if(algorithm == 5){
+					if(separateSpanLP(i, zValLp)){
+						for(int e = 0; e < nEdge; e++)
+							if(spanCutLam[e] > 1e-9)
+								expr += spanCutLam[e] * getZlp(e);
+						lpModel.addConstr(expr >= spanCutRhs, "spanLPCut_" + to_string(nAddedCut));
+						expr.clear();
+						nAddedCut++;
+						cutAdded = true;
+					}
+				}
+
 				if(algorithm == 4){
 					shuffle(destination.begin(), destination.end(), rng);
 					for(int t: destination){
@@ -224,6 +238,10 @@ void Problem::linearRelaxation(double timeLimit){
 	cout << "nVar: " << nVar << endl;
 	cout << "nCon: " << nCon << endl;
 	cout << "objVal: " << objVal << endl;
+	if(algorithm == 5){
+		cout << "SEC added: " << nSecAdded << endl;
+		cout << "SEC max-flows: " << nMaxFlowSec << endl;
+	}
 	outputLine += to_string(nVar) + "\t" + to_string(nCon) + "\t" + to_string(optFound) + "\t" + to_string(time)
 	              + "\t-\t" + to_string(objVal) + "\t-\t-\t" + to_string(nAddedCut) + "\t" +
 	              to_string(callbackTime);

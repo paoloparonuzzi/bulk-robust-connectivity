@@ -92,6 +92,24 @@ struct Problem{
 	std::unordered_set<int> component;
 	std::vector<std::unordered_set<int>> components;
 
+	// B-LP on the spanning tree formulation (11) (algorithm 5): one LP per scenario, solved by Gurobi with the
+	// subtour constraints added by row generation and separated exactly with max-flow (spanSubProblem.cpp)
+	std::vector<GRBModel> spanSub;
+	std::vector<std::vector<int>> spanSafe;                  // safe edges of scenario i
+	std::vector<std::vector<GRBVar>> spanX;                  // x_e of spanSafe[i][j]
+	std::vector<std::vector<GRBConstr>> spanAct;             // x_e <= zVal_e of spanSafe[i][j]
+	std::vector<std::set<std::vector<int>>> secPool;         // vertex sets S already added for scenario i
+	std::vector<double> spanCutLam;                          // cut  sum_e spanCutLam_e z_e >= spanCutRhs
+	double spanCutRhs;
+	double secTol;                                           // S is violated if xBar(E(S)) > |S| - 1 + secTol
+	int nSecAdded;                                           // subtour constraints added to the subproblems
+	long nMaxFlowSec;                                        // max-flow problems solved by separateSubtour
+	void buildSpanSubProblems();
+	void buildSpanSubProblem(int i);
+	int separateSubtour(int i, const std::vector<double>& xBar);
+	bool separateSpanLP(int i, const std::vector<double>& zVal);
+	bool buildFeasCutSpanLP(int i, std::vector<double>& zVal);
+
 	// functions to build and solve linear relaxations
 	void linearRelaxation(double timeLimit);
 	GRBModel lpModel = GRBModel(env);

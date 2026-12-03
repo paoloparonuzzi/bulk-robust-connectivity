@@ -58,11 +58,13 @@ int main(int argc, char**argv){
     }
     if(algorithm >= 2){
 	    if(algorithm == 2)
-		    problem.outputLine += "B-LP\t" + to_string(lp)+"\t";
+		    problem.outputLine += "B-LP-flow\t" + to_string(lp)+"\t";    // B-LP on the flow formulation (Section 4.2)
 	    if(algorithm == 3)
 		    problem.outputLine += "B-span\t" + to_string(lp)+"\t";
 	    if(algorithm == 4)
 		    problem.outputLine += "B-flow\t" + to_string(lp)+"\t";
+		if(algorithm == 5)
+			problem.outputLine += "B-LP-span\t" + to_string(lp)+"\t";   // B-LP on the spanning tree formulation (11)
 		if(lp)
 			problem.linearRelaxation(timeLimit);
 		else

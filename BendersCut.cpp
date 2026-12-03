@@ -28,6 +28,8 @@ void BendersCut::callback()
                 const int i = problem->orderedScenario[j];
                 if(problem->algorithm == 2)
                     cutFound = problem->gurobiFeasibilityCut(i, zVal);
+                else if(problem->algorithm == 5)
+                    cutFound = problem->buildFeasCutSpanLP(i, zVal);
                 else
                     cutFound = problem->buildIntFeasibilityCut(i, zVal);
                 if(cutFound)
@@ -56,6 +58,8 @@ void BendersCut::callback()
                 const int i = problem->orderedScenario[j];
                 if(problem->algorithm == 2)
                     cutFound = problem->gurobiFeasibilityCut(i, zVal);
+                else if(problem->algorithm == 5)
+                    cutFound = problem->buildFeasCutSpanLP(i, zVal);
                 else
                     cutFound = problem->buildContFeasibilityCut(i, zVal);
                 if(cutFound)
