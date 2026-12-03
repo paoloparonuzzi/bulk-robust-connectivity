@@ -8,7 +8,8 @@
 
 using namespace std;
 
-Problem::Problem(Instance& instance, int v_algorithm, int v_nMaxEdge) : lemon_capacity(lemon_graph), lemon_capacity_1(lemon_graph_1) {
+Problem::Problem(Instance& instance, int v_algorithm, int v_nMaxEdge) : lemon_capacity(lemon_graph), lemon_capacity_1(lemon_graph_1),
+                                                                         flowNetCap(flowNet) {
 
     nVertex = instance.i_nVertex;
     nEdge = instance.i_nEdge;
@@ -24,6 +25,11 @@ Problem::Problem(Instance& instance, int v_algorithm, int v_nMaxEdge) : lemon_ca
 	if(v_algorithm == 7){
 		algorithm = 5;
 		spanFullNet = true;
+	}
+	flowSupportNet = false;
+	if(v_algorithm == 8){
+		algorithm = 4;
+		flowSupportNet = true;
 	}
 	nMaxFlow = 0;
 	maxFlowTime = 0.0;
@@ -116,6 +122,40 @@ double Problem::myGoldberg(int t, const std::vector<double>& zVal, int i){
 
 	for (int u = 0; u < nVertex; ++u)
 		cut[u] = preflow.minCut(lemon_nodes[u]);
+
+	nMaxFlow++;
+	maxFlowTime += chrono::duration<double>(chrono::steady_clock::now() - start).count();
+	return preflow.flowValue();
+}
+
+// The network of myGoldberg restricted to the support of zVal, for scenario i (algorithm 8).
+// myGoldberg sets the capacities of all the edges of the graph at every max-flow: the edges with zVal_e = 0 give
+// arcs of capacity 0, which carry no flow and do not change the minimum cut. Here only the safe edges with
+// zVal_e != 0 give arcs. The capacities do not depend on the terminal t, so the network is built once per
+// scenario, before the loop on the terminals, and myGoldbergSupport solves one max-flow per terminal on it.
+void Problem::buildFlowSupportNet(int i, const vector<double>& zVal){
+
+	flowNet.clear();
+	flowNetNode.clear();
+	for(int v = 0; v < nVertex; v++)
+		flowNetNode.push_back(flowNet.addNode());
+	for(auto& e : edges){
+		if(zVal[e.id] != 0 && !scenarioUnsafeEdge[i].count(e.id)){
+			flowNetCap[flowNet.addArc(flowNetNode[e.u], flowNetNode[e.v])] = zVal[e.id];
+			flowNetCap[flowNet.addArc(flowNetNode[e.v], flowNetNode[e.u])] = zVal[e.id];
+		}
+	}
+}
+
+// Same as myGoldberg, on the network built by buildFlowSupportNet.
+double Problem::myGoldbergSupport(int t){
+
+	auto start = chrono::steady_clock::now();
+	Preflow<ListDigraph, ListDigraph::ArcMap<double>> preflow(flowNet, flowNetCap, flowNetNode[0], flowNetNode[t]);
+	preflow.run();
+
+	for (int u = 0; u < nVertex; ++u)
+		cut[u] = preflow.minCut(flowNetNode[u]);
 
 	nMaxFlow++;
 	maxFlowTime += chrono::duration<double>(chrono::steady_clock::now() - start).count();

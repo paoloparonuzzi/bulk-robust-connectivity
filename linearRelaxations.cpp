@@ -190,8 +190,10 @@ void Problem::linearRelaxation(double timeLimit){
 
 				if(algorithm == 4){
 					shuffle(destination.begin(), destination.end(), rng);
+					if(flowSupportNet)
+						buildFlowSupportNet(i, zValLp);
 					for(int t: destination){
-						double maxFlow = myGoldberg(t, zValLp, i);
+						double maxFlow = flowSupportNet ? myGoldbergSupport(t) : myGoldberg(t, zValLp, i);
 						if(maxFlow < 1 - tol){
 							for(auto e: edges){
 								if(!scenarioUnsafeEdge[i].count(e.id))

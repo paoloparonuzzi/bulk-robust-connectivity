@@ -43,12 +43,14 @@ struct Problem{
     int nEdge;
     int nScenario;
 	int algorithm;
-	// Variants that only change the max-flow network, to measure its cost (R1.6). They run as algorithm 3 and 5:
+	// Variants that only change the max-flow network (R1.6). They run as algorithm 3, 5 and 4:
 	// algorithm 6 = B-span with the network restricted to the support of xBar (spanSupportNet),
-	// algorithm 7 = B-LP-span with the network on all the edges of the graph (spanFullNet).
+	// algorithm 7 = B-LP-span with the network on all the edges of the graph (spanFullNet),
+	// algorithm 8 = B-flow with the network restricted to the support of zVal (flowSupportNet).
 	bool spanSupportNet;
 	bool spanFullNet;
-	// max-flow problems solved by the separation (algorithms 3 to 7) and time spent in them (seconds)
+	bool flowSupportNet;
+	// max-flow problems solved by the separation (algorithms 3 to 8) and time spent in them (seconds)
 	long nMaxFlow;
 	double maxFlowTime;
 	int nEdgeScenario;
@@ -71,6 +73,8 @@ struct Problem{
     void buildBulkInstance();
 	void writeInstanceFile();
 	double myGoldberg(int t, const std::vector<double>& zVal, int i);
+	void buildFlowSupportNet(int i, const std::vector<double>& zVal);
+	double myGoldbergSupport(int t);
 
     // functions to solve MST
     std::vector<int> parent;
@@ -151,6 +155,11 @@ struct Problem{
 	std::vector<ListDigraph::Arc> lemon_arcs_1;
 	ListDigraph::ArcMap<double> lemon_capacity_1;
 	std::vector<bool> cut_1;
+
+	// network of B-flow restricted to the support of zVal (algorithm 8), built for one scenario by buildFlowSupportNet
+	ListDigraph flowNet;
+	ListDigraph::ArcMap<double> flowNetCap;
+	std::vector<ListDigraph::Node> flowNetNode;
 
 };
 

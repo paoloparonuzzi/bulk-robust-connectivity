@@ -22,8 +22,10 @@ bool Problem::buildIntFeasibilityCut(int i, std::vector<double>& zVal){
 
 	if(algorithm == 4){
 		shuffle(destination.begin(), destination.end(), rng);
+		if(flowSupportNet)
+			buildFlowSupportNet(i, zVal);
 		for(int t : destination){
-			double maxFlow = myGoldberg(t, zVal, i);
+			double maxFlow = flowSupportNet ? myGoldbergSupport(t) : myGoldberg(t, zVal, i);
 			if(maxFlow < 1 - tol){
 				for(auto e : edges){
 					if(!scenarioUnsafeEdge[i].count(e.id)){
@@ -208,8 +210,10 @@ bool Problem::buildContFeasibilityCut(int i, vector<double>& zVal){
 
 	if(algorithm == 4){
 		shuffle(destination.begin(), destination.end(), rng);
+		if(flowSupportNet)
+			buildFlowSupportNet(i, zVal);
 		for(int t : destination){
-			double maxFlow = myGoldberg(t, zVal, i);
+			double maxFlow = flowSupportNet ? myGoldbergSupport(t) : myGoldberg(t, zVal, i);
 			if(maxFlow < 1 - tol){
 				for(auto e : edges){
 					if(!scenarioUnsafeEdge[i].count(e.id)){

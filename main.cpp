@@ -69,6 +69,8 @@ int main(int argc, char**argv){
 			problem.outputLine += "B-span-supp\t" + to_string(lp)+"\t";       // B-span, max-flow network on the support of xBar
 		if(algorithm == 7)
 			problem.outputLine += "B-LP-span-full\t" + to_string(lp)+"\t";    // B-LP-span, max-flow network on all the edges
+		if(algorithm == 8)
+			problem.outputLine += "B-flow-supp\t" + to_string(lp)+"\t";       // B-flow, max-flow network on the support of zVal
 		if(lp)
 			problem.linearRelaxation(timeLimit);
 		else
