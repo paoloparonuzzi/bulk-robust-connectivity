@@ -95,6 +95,9 @@ struct Problem{
     // functions to build and solve decomposition method
     int nAddedCut;
 	double callbackTime;
+	// R3.5: false = one cut per separation, for the first violated scenario (as in the paper);
+	// true = one cut for every violated scenario (optional 7th command line argument)
+	bool multiCut = false;
 	GRBModel masterModel = GRBModel(env);
 	std::vector<std::vector<GRBModel>> modelFlowSub;
 	GRBVar getZ(int e);

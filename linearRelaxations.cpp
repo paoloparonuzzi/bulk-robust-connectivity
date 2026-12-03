@@ -208,7 +208,8 @@ void Problem::linearRelaxation(double timeLimit){
 						}
 					}
 				}
-				if(cutAdded)
+				// R3.5: with multiCut every violated scenario gives a cut (B-flow: one per scenario, the first t found)
+				if(cutAdded && !multiCut)
 					break;
 			}
 		}

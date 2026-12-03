@@ -37,8 +37,11 @@ void BendersCut::callback()
                     addLazy(problem->expr >= 0);
                     problem->expr.clear();
                     problem->nAddedCut++;
-                    problem->callbackTime += (double)(clock() - timeStartCallback) / CLOCKS_PER_SEC;
-                    return;
+                    if(!problem->multiCut)
+                    {
+                        problem->callbackTime += (double)(clock() - timeStartCallback) / CLOCKS_PER_SEC;
+                        return;
+                    }
                 }
             }
         }
@@ -67,8 +70,11 @@ void BendersCut::callback()
                     addCut(problem->expr >= 0);
                     problem->expr.clear();
                     problem->nAddedCut++;
-                    problem->callbackTime += (double)(clock() - timeStartCallback) / CLOCKS_PER_SEC;
-                    return;
+                    if(!problem->multiCut)
+                    {
+                        problem->callbackTime += (double)(clock() - timeStartCallback) / CLOCKS_PER_SEC;
+                        return;
+                    }
                 }
             }
         }
