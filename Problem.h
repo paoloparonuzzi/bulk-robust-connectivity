@@ -25,6 +25,17 @@ struct Edge{
     double cost;
 };
 
+// Max-flow network of B-span restricted to the support of xBar (algorithm 6), built for one scenario by spanGreedy.
+// Nodes 0..n-1 are the vertices, node n is s and node n+1 is t, as in lemon_graph_1.
+struct SupportNet{
+	ListDigraph g;
+	ListDigraph::ArcMap<double> cap;
+	std::vector<ListDigraph::Node> node;
+	std::vector<ListDigraph::Arc> arcIn, arcOut;                // s->v and v->t
+	std::vector<std::vector<std::pair<int, int>>> suppAdj;      // (neighbour, edge) of the edges with xBar_e != 0
+	explicit SupportNet(int n);
+};
+
 struct Problem{
 
     // Problem data and constructor
@@ -32,6 +43,14 @@ struct Problem{
     int nEdge;
     int nScenario;
 	int algorithm;
+	// Variants that only change the max-flow network, to measure its cost (R1.6). They run as algorithm 3 and 5:
+	// algorithm 6 = B-span with the network restricted to the support of xBar (spanSupportNet),
+	// algorithm 7 = B-LP-span with the network on all the edges of the graph (spanFullNet).
+	bool spanSupportNet;
+	bool spanFullNet;
+	// max-flow problems solved by the separation (algorithms 3 to 7) and time spent in them (seconds)
+	long nMaxFlow;
+	double maxFlowTime;
 	int nEdgeScenario;
 	int instSeed;
 	double tol;
@@ -83,6 +102,8 @@ struct Problem{
 	bool gurobiFeasibilityCut(int i, std::vector<double>& zVal);
 	double myGoldberdAux();
 	double findMaxPossibleValue(int eId, std::vector<double>& xBar, std::vector<double>& zVal, int i);
+	double findMaxPossibleValueSupport(int eId, std::vector<double>& xBar, std::vector<double>& zVal, SupportNet& net);
+	void spanGreedy(int i, std::vector<double>& zVal, std::vector<double>& xBar);
 	bool buildContFeasibilityCut(int i, std::vector<double>& zVal);
 	void dfs(int v, int i, std::vector<double>& zVal, int countComp);
 	bool buildIntFeasibilityCut(int i, std::vector<double>& zVal);
@@ -103,7 +124,6 @@ struct Problem{
 	double spanCutRhs;
 	double secTol;                                           // S is violated if xBar(E(S)) > |S| - 1 + secTol
 	int nSecAdded;                                           // subtour constraints added to the subproblems
-	long nMaxFlowSec;                                        // max-flow problems solved by separateSubtour
 	void buildSpanSubProblems();
 	void buildSpanSubProblem(int i);
 	int separateSubtour(int i, const std::vector<double>& xBar);

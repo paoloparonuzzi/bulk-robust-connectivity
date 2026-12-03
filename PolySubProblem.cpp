@@ -4,6 +4,7 @@
 
 #include "Problem.h"
 
+#include <lemon/preflow.h>
 
 using namespace std;
 
@@ -118,6 +119,91 @@ double Problem::findMaxPossibleValue(int eId, vector<double>& xBar, vector<doubl
 	return min(alpha, zVal[eId]);
 }
 
+// The same computation as findMaxPossibleValue, on the network restricted to the support of xBar (algorithm 6).
+// In findMaxPossibleValue every edge of the graph gives two arcs, of capacity xBar_e, and the vector d is computed on
+// all the edges: the edges with xBar_e = 0 give arcs of capacity 0, which carry no flow and do not change the minimum
+// cut. Here the network net only has the arcs of the edges with xBar_e != 0, and d is computed on them.
+// The arcs of eId are added with infinite capacity; after the max-flow they keep capacity xBar_eId, or are removed if
+// xBar_eId = 0. The edges never leave the support, since xBar_e is not changed once it is set.
+double Problem::findMaxPossibleValueSupport(int eId, vector<double>& xBar, vector<double>& zVal, SupportNet& net){
+
+	vector<double> d(nVertex, 2.0);
+	for(int v = 0; v < nVertex; v++)
+		for(auto& ue : net.suppAdj[v])
+			d[v] -= xBar[ue.second];
+
+	for(int v = 0; v < nVertex; v++){
+		net.cap[net.arcIn[v]] = d[v] > 0 ? d[v] : 0;
+		net.cap[net.arcOut[v]] = d[v] < 0 ? -d[v] : 0;
+	}
+
+	// make infinity arcs of current edge
+	const int u = edges[eId].u, w = edges[eId].v;
+	ListDigraph::Arc a1 = net.g.addArc(net.node[u], net.node[w]);
+	ListDigraph::Arc a2 = net.g.addArc(net.node[w], net.node[u]);
+	net.cap[a1] = DBL_MAX;
+	net.cap[a2] = DBL_MAX;
+	net.cap[net.arcOut[w]] = DBL_MAX;
+
+	double c = 0;
+	for(int v = 0; v < nVertex; v++)
+		if(d[v] < 0)
+			c += d[v];
+
+	auto start = chrono::steady_clock::now();
+	Preflow<ListDigraph, ListDigraph::ArcMap<double>> preflow(net.g, net.cap, net.node[nVertex], net.node[nVertex + 1]);
+	preflow.run();
+	for(int v = 0; v < nVertex; v++)
+		cut_1[v] = preflow.minCut(net.node[v]);
+	double maxFlow = preflow.flowValue();
+	nMaxFlow++;
+	maxFlowTime += chrono::duration<double>(chrono::steady_clock::now() - start).count();
+
+	double alpha = -1 + 0.5*(c+maxFlow);
+
+	if(alpha <= zVal[eId] + tol){
+		for(int v = 0; v < nVertex; v++)
+			if(!cut_1[v])
+				unite(u, v);
+	}
+
+	double val = min(alpha, zVal[eId]);
+	if(val != 0){
+		net.cap[a1] = val;
+		net.cap[a2] = val;
+		net.suppAdj[u].emplace_back(w, eId);
+		net.suppAdj[w].emplace_back(u, eId);
+	}
+	else{
+		net.g.erase(a1);
+		net.g.erase(a2);
+	}
+	return val;
+}
+
+// Greedy of Section 4.1.2 for scenario i at zVal: computes xBar and leaves in parent the classes of the tight sets.
+// Algorithm 3 solves every max-flow on the network of all the edges (findMaxPossibleValue), algorithm 6 on the
+// network of the support of xBar (findMaxPossibleValueSupport). xBar must be 0 on entry.
+void Problem::spanGreedy(int i, vector<double>& zVal, vector<double>& xBar){
+
+	for(int v = 0; v < nVertex; v++){
+		parent[v] = v;
+		rank[v] = 0;
+	}
+	if(!spanSupportNet){
+		for(auto e : edges)
+			if(zVal[e.id] > tol && !scenarioUnsafeEdge[i].count(e.id))
+				if(find(e.u) != find(e.v))
+					xBar[e.id] = findMaxPossibleValue(e.id, xBar, zVal, i);
+		return;
+	}
+	SupportNet net(nVertex);
+	for(auto e : edges)
+		if(zVal[e.id] > tol && !scenarioUnsafeEdge[i].count(e.id))
+			if(find(e.u) != find(e.v))
+				xBar[e.id] = findMaxPossibleValueSupport(e.id, xBar, zVal, net);
+}
+
 bool Problem::buildContFeasibilityCut(int i, vector<double>& zVal){
 
 	if(algorithm == 4){
@@ -138,19 +224,7 @@ bool Problem::buildContFeasibilityCut(int i, vector<double>& zVal){
 	}
 	if(algorithm == 3){
 		vector<double> xBar(nEdge, 0);
-		for(int v = 0; v < nVertex; v++){
-			parent[v] = v;
-			rank[v] = 0;
-		}
-		double checkTot = 0.0;
-		for(auto e : edges){
-			if(zVal[e.id] > tol && !scenarioUnsafeEdge[i].count(e.id)){
-				if(find(e.u) != find(e.v)){
-					xBar[e.id] = findMaxPossibleValue(e.id, xBar, zVal, i);
-					checkTot += xBar[e.id];
-				}
-			}
-		}
+		spanGreedy(i, zVal, xBar);
 		double check = 0;
 		for(auto e : edges){
 			if(find(e.u) != find(e.v) && !scenarioUnsafeEdge[i].count(e.id)){

@@ -68,6 +68,9 @@ void Problem::buildSpanSubProblem(int i){
 // are forced out of S (v->t of capacity big), since the sets that contain them have already been examined.
 // The last vertex is skipped: S = {n-1} gives |S| - xBar(E(S)) = 1. n - 1 max-flow problems in all.
 // Every violated set not yet in the pool is added to the model. Returns the number of subtour constraints added.
+// The network has the arcs of the edges in the support of xBar only (xBar_e > 1e-9). With spanFullNet (algorithm 7)
+// it has the arcs of all the edges of the graph, as the network of B-span (findMaxPossibleValue): the other edges
+// give arcs of capacity 0, so the cuts do not change, only the cost of the max-flow.
 int Problem::separateSubtour(int i, const vector<double>& xBar){
 
 	const vector<int>& safe = spanSafe[i];
@@ -80,11 +83,12 @@ int Problem::separateSubtour(int i, const vector<double>& xBar){
 	ListDigraph::Node t = g.addNode();
 	ListDigraph::ArcMap<double> cap(g);
 
+	// xBar_e = 0 for the edges that are not in scenario i
 	vector<double> d(nVertex, 2.0);
 	double total = 0.0;
-	for(int e : safe){
-		double x = xBar[e];
-		if(x <= 1e-9)
+	for(int e = 0; e < nEdge; e++){
+		double x = xBar[e] > 1e-9 ? xBar[e] : 0.0;
+		if(x == 0.0 && !spanFullNet)
 			continue;
 		int u = edges[e].u, v = edges[e].v;
 		d[u] -= x;
@@ -115,10 +119,12 @@ int Problem::separateSubtour(int i, const vector<double>& xBar){
 	for(int k = 0; k < nVertex - 1; k++){
 		cap[arcIn[k]] = big;
 
+		auto start = chrono::steady_clock::now();
 		Preflow<ListDigraph, ListDigraph::ArcMap<double>> preflow(g, cap, s, t);
 		preflow.runMinCut();
-		nMaxFlowSec++;
 		double minSlack = 0.5*(preflow.flowValue() + c);    // min over S containing k of |S| - xBar(E(S))
+		nMaxFlow++;
+		maxFlowTime += chrono::duration<double>(chrono::steady_clock::now() - start).count();
 
 		if(minSlack < 1.0 - secTol){
 			vector<int> S;

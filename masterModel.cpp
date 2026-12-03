@@ -117,14 +117,16 @@ void Problem::runBenders(double timeLimit){
 		cout << "UB: " << UB << endl;
 		cout << "LB: " << LB << endl;
 		cout << "gap: " << gap << endl;
-		if(algorithm == 5){
+		if(algorithm == 5)
 			cout << "SEC added: " << nSecAdded << endl;
-			cout << "SEC max-flows: " << nMaxFlowSec << endl;
-		}
+		cout << "max-flows: " << nMaxFlow << endl;
+		cout << "max-flow time: " << maxFlowTime << endl;
 
+		// the last two columns (max-flows and their time) were added for R1.6: the runs of the submitted paper have 19
 		outputLine += to_string(nVar) + "\t" + to_string(nCon) + "\t" + to_string(optFound) + "\t" + to_string(time)
 		              + "\t" + to_string(UB) + "\t" + to_string(LB) + "\t" + to_string(gap) + "\t" + to_string(nNode)
-		              + "\t" + to_string(nAddedCut) + "\t" + to_string(callbackTime);
+		              + "\t" + to_string(nAddedCut) + "\t" + to_string(callbackTime) + "\t" + to_string(nMaxFlow)
+		              + "\t" + to_string(maxFlowTime);
 
 		// masterModel.write("masterModel.lp");
 	}

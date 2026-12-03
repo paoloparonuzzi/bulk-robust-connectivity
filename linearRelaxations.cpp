@@ -153,15 +153,7 @@ void Problem::linearRelaxation(double timeLimit){
 					else
 					{
 						vector<double> xBar(nEdge, 0);
-						for(int v = 0; v < nVertex; v++){
-							parent[v] = v;
-							rank[v] = 0;
-						}
-						for(auto e: edges)
-							if(zValLp[e.id] > tol && !scenarioUnsafeEdge[i].count(e.id))
-								if(find(e.u) != find(e.v))
-									xBar[e.id] =
-										findMaxPossibleValue(e.id, xBar, zValLp, i);
+						spanGreedy(i, zValLp, xBar);
 
 						double check = 0;
 						// double checkSol = 0.0;
@@ -238,13 +230,14 @@ void Problem::linearRelaxation(double timeLimit){
 	cout << "nVar: " << nVar << endl;
 	cout << "nCon: " << nCon << endl;
 	cout << "objVal: " << objVal << endl;
-	if(algorithm == 5){
+	if(algorithm == 5)
 		cout << "SEC added: " << nSecAdded << endl;
-		cout << "SEC max-flows: " << nMaxFlowSec << endl;
-	}
+	cout << "max-flows: " << nMaxFlow << endl;
+	cout << "max-flow time: " << maxFlowTime << endl;
+	// the last two columns (max-flows and their time) were added for R1.6: the runs of the submitted paper have 19
 	outputLine += to_string(nVar) + "\t" + to_string(nCon) + "\t" + to_string(optFound) + "\t" + to_string(time)
 	              + "\t-\t" + to_string(objVal) + "\t-\t-\t" + to_string(nAddedCut) + "\t" +
-	              to_string(callbackTime);
+	              to_string(callbackTime) + "\t" + to_string(nMaxFlow) + "\t" + to_string(maxFlowTime);
 
 	// lpModel.write("lpModel.lp");
 }

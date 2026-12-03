@@ -15,6 +15,18 @@ Problem::Problem(Instance& instance, int v_algorithm, int v_nMaxEdge) : lemon_ca
 	nAddedCut = 0;
 	callbackTime = 0;
 	algorithm = v_algorithm;
+	spanSupportNet = false;
+	spanFullNet = false;
+	if(v_algorithm == 6){
+		algorithm = 3;
+		spanSupportNet = true;
+	}
+	if(v_algorithm == 7){
+		algorithm = 5;
+		spanFullNet = true;
+	}
+	nMaxFlow = 0;
+	maxFlowTime = 0.0;
 	nEdgeScenario = v_nMaxEdge;
 	nScenario = 0;
 	instSeed = instance.instSeed;
@@ -22,7 +34,6 @@ Problem::Problem(Instance& instance, int v_algorithm, int v_nMaxEdge) : lemon_ca
 	spanCutRhs = 0.0;
 	secTol = 1e-5;
 	nSecAdded = 0;
-	nMaxFlowSec = 0;
 
 	parent.resize(nVertex);
 	rank.resize(nVertex);
@@ -99,21 +110,39 @@ double Problem::myGoldberg(int t, const std::vector<double>& zVal, int i){
 		lemon_capacity[lemon_arcs[e + nEdge]] = 0;
 	}
 
+	auto start = chrono::steady_clock::now();
 	Preflow<ListDigraph, ListDigraph::ArcMap<double>> preflow(lemon_graph, lemon_capacity, lemon_nodes[0], lemon_nodes[t]);
 	preflow.run();
 
 	for (int u = 0; u < nVertex; ++u)
 		cut[u] = preflow.minCut(lemon_nodes[u]);
 
+	nMaxFlow++;
+	maxFlowTime += chrono::duration<double>(chrono::steady_clock::now() - start).count();
 	return preflow.flowValue();
 }
 
 double Problem::myGoldberdAux(){
+	auto start = chrono::steady_clock::now();
 	Preflow<ListDigraph, ListDigraph::ArcMap<double>> preflow(lemon_graph_1, lemon_capacity_1, lemon_nodes_1[nVertex], lemon_nodes_1[nVertex+1]);
 	preflow.run();
 	for (int u = 0; u < nVertex + 2; ++u)
 		cut_1[u] = preflow.minCut(lemon_nodes_1[u]);
+	nMaxFlow++;
+	maxFlowTime += chrono::duration<double>(chrono::steady_clock::now() - start).count();
 	return preflow.flowValue();
+}
+
+SupportNet::SupportNet(int n) : cap(g){
+	for(int v = 0; v < n + 2; v++)
+		node.push_back(g.addNode());
+	for(int v = 0; v < n; v++){
+		arcIn.push_back(g.addArc(node[n], node[v]));
+		arcOut.push_back(g.addArc(node[v], node[n + 1]));
+		cap[arcIn[v]] = 0;
+		cap[arcOut[v]] = 0;
+	}
+	suppAdj.resize(n);
 }
 
 

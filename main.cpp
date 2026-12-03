@@ -65,6 +65,10 @@ int main(int argc, char**argv){
 		    problem.outputLine += "B-flow\t" + to_string(lp)+"\t";
 		if(algorithm == 5)
 			problem.outputLine += "B-LP-span\t" + to_string(lp)+"\t";   // B-LP on the spanning tree formulation (11)
+		if(algorithm == 6)
+			problem.outputLine += "B-span-supp\t" + to_string(lp)+"\t";       // B-span, max-flow network on the support of xBar
+		if(algorithm == 7)
+			problem.outputLine += "B-LP-span-full\t" + to_string(lp)+"\t";    // B-LP-span, max-flow network on all the edges
 		if(lp)
 			problem.linearRelaxation(timeLimit);
 		else
